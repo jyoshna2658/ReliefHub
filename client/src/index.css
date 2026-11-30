@@ -1,0 +1,32 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer utilities {
+  @keyframes pulse-intense {
+    0%, 100% {
+      transform: scale(1);
+      box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.7);
+    }
+    50% {
+      transform: scale(1.04);
+      box-shadow: 0 0 0 24px rgba(220, 38, 38, 0);
+    }
+  }
+
+  .animate-sos-pulse {
+    animation: pulse-intense 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+}
+
+/* Touch friendliness for mobile disaster situations */
+button, a {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Leaflet dark/contrast adjustments */
+.leaflet-container {
+  font-family: inherit;
+  z-index: 10;
+}

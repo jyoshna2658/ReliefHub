@@ -1,0 +1,17 @@
+{
+  "short_name": "ReliefHub",
+  "name": "ReliefHub - Emergency Resource Coordination",
+  "description": "Emergency coordination platform for floods and storms (SDG 11 & SDG 13)",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "64x64 32x32 24x24 16x16",
+      "type": "image/x-icon"
+    }
+  ],
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#DC2626",
+  "background_color": "#0F172A",
+  "orientation": "portrait-primary"
+}

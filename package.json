@@ -1,0 +1,27 @@
+{
+  "name": "reliefhub",
+  "version": "1.0.0",
+  "description": "ReliefHub - Emergency Resource Coordination Platform for Floods and Storms",
+  "main": "server/src/server.js",
+  "scripts": {
+    "install:all": "npm install --prefix server && npm install --prefix client",
+    "db:setup": "node server/scripts/prepare-db.js",
+    "db:seed": "node server/scripts/seed.js",
+    "build:client": "npm --prefix client run build",
+    "build": "node server/scripts/prepare-db.js && npm --prefix client run build",
+    "start": "node server/src/server.js",
+    "dev:server": "node server/src/server.js",
+    "dev:client": "npm --prefix client run dev",
+    "dev": "node server/src/server.js"
+  },
+  "keywords": [
+    "disaster-relief",
+    "emergency-response",
+    "floods",
+    "storms",
+    "sdg11",
+    "sdg13"
+  ],
+  "author": "ReliefHub Team",
+  "license": "MIT"
+}

@@ -1,0 +1,197 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id                 String          @id @default(uuid())
+  name               String
+  phone              String?         @unique
+  email              String?         @unique
+  password           String
+  role               String          @default("CITIZEN") // CITIZEN, VOLUNTEER, COORDINATOR, ADMIN
+  organization       String?
+  isAvailable        Boolean         @default(true)
+  currentLat         Float?
+  currentLng         Float?
+  lastLocationUpdate DateTime?
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  requests           Request[]
+  assignments        Assignment[]
+  statusHistories    StatusHistory[]
+  household          Household?
+  auditLogs          AuditLog[]
+}
+
+model Household {
+  id             String    @id @default(uuid())
+  userId         String?   @unique
+  user           User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  headName       String
+  phone          String
+  address        String
+  lat            Float?
+  lng            Float?
+  totalMembers   Int       @default(1)
+  elderlyCount   Int       @default(0)
+  childrenCount  Int       @default(0)
+  pregnantCount  Int       @default(0)
+  disabledCount  Int       @default(0)
+  medicalNotes   String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  requests       Request[]
+}
+
+model FloodZone {
+  id             String    @id @default(uuid())
+  name           String    @unique
+  riskLevel      String    @default("HIGH") // HIGH, MEDIUM, LOW
+  centerLat      Float
+  centerLng      Float
+  radiusKm       Float     @default(3.0)
+  polygonGeoJson String?
+  description    String?
+  createdAt      DateTime  @default(now())
+
+  requests       Request[]
+  alerts         Alert[]
+}
+
+model Request {
+  id                  String          @id @default(uuid())
+  trackingId          String          @unique
+  uuid                String          @unique
+  lat                 Float
+  lng                 Float
+  address             String?
+  needs               String          @default("[]") // JSON string array: ["FOOD", "WATER", "MEDICAL"]
+  peopleCount         Int             @default(1)
+  elderlyCount        Int             @default(0)
+  childrenCount       Int             @default(0)
+  pregnantCount       Int             @default(0)
+  disabledCount       Int             @default(0)
+  status              String          @default("REPORTED") // REPORTED, VERIFIED, ASSIGNED, IN_PROGRESS, RESOLVED, REJECTED, MERGED
+  priorityScore       Float           @default(0.0)
+  source              String          @default("APP") // APP, SMS, SOCIAL
+  audioUrl            String?
+  transcript          String?
+  phone               String?
+  contactName         String?
+  medicalNotes        String?
+  duplicateFlag       Boolean         @default(false)
+  duplicateConfidence Float?          @default(0.0)
+  mergedCount         Int             @default(1)
+
+  userId              String?
+  user                User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  householdId         String?
+  household           Household?      @relation(fields: [householdId], references: [id], onDelete: SetNull)
+  zoneId              String?
+  zone                FloodZone?      @relation(fields: [zoneId], references: [id], onDelete: SetNull)
+
+  mergedIntoId        String?
+  mergedInto          Request?        @relation("MergedRequests", fields: [mergedIntoId], references: [id], onDelete: SetNull)
+  mergedRequests      Request[]       @relation("MergedRequests")
+
+  createdAt           DateTime        @default(now())
+  originalCreatedAt   DateTime?       @default(now())
+  syncedAt            DateTime?       @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  assignments         Assignment[]
+  statusHistories     StatusHistory[]
+}
+
+model Resource {
+  id           String       @id @default(uuid())
+  name         String
+  type         String       // BOAT, AMBULANCE, FOOD_STOCK, SHELTER, VOLUNTEER_TEAM
+  ownerOrg     String
+  contactPhone String
+  lat          Float
+  lng          Float
+  address      String?
+  capacity     Int          @default(10)
+  quantity     Int          @default(10)
+  status       String       @default("AVAILABLE") // AVAILABLE, ASSIGNED, MAINTENANCE, DEPLETED
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  assignments  Assignment[]
+  inventory    Inventory[]
+}
+
+model Inventory {
+  id                String    @id @default(uuid())
+  resourceId        String
+  resource          Resource  @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  itemName          String
+  unit              String    @default("units")
+  totalQuantity     Int       @default(100)
+  availableQuantity Int       @default(100)
+  lowStockThreshold Int       @default(20)
+  updatedAt         DateTime  @updatedAt
+}
+
+model Assignment {
+  id             String    @id @default(uuid())
+  requestId      String
+  request        Request   @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  resourceId     String
+  resource       Resource  @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  volunteerId    String?
+  volunteer      User?     @relation(fields: [volunteerId], references: [id], onDelete: SetNull)
+  status         String    @default("ASSIGNED") // ASSIGNED, EN_ROUTE, ON_SCENE, COMPLETED, CANCELLED
+  etaMinutes     Int?      @default(15)
+  distanceKm     Float?    @default(2.5)
+  proofPhotoUrl  String?
+  notes          String?
+  assignedAt     DateTime  @default(now())
+  completedAt    DateTime?
+}
+
+model StatusHistory {
+  id              String   @id @default(uuid())
+  requestId       String
+  request         Request  @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  fromStatus      String
+  toStatus        String
+  changedByUserId String?
+  changedBy       User?    @relation(fields: [changedByUserId], references: [id], onDelete: SetNull)
+  changedByName   String
+  reason          String?
+  timestamp       DateTime @default(now())
+}
+
+model Alert {
+  id        String     @id @default(uuid())
+  title     String
+  message   String
+  zoneId    String?
+  zone      FloodZone? @relation(fields: [zoneId], references: [id], onDelete: SetNull)
+  severity  String     @default("WARNING") // CRITICAL, WARNING, INFO
+  sentVia   String     @default("APP_AND_SMS")
+  createdAt DateTime   @default(now())
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userName   String
+  userRole   String
+  action     String   // VERIFY_REQUEST, REJECT_REQUEST, ASSIGN_RESOURCE, STATUS_CHANGE, AUDIO_ACCESSED, PHONE_ACCESSED, MEDICAL_ACCESSED, EXPORT_CSV, BROADCAST_ALERT
+  entityType String   // REQUEST, RESOURCE, ALERT, SYSTEM
+  entityId   String?
+  details    String?
+  ipAddress  String?
+  timestamp  DateTime @default(now())
+}
